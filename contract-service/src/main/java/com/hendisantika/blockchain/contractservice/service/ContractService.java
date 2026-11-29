@@ -14,7 +14,7 @@ import org.web3j.protocol.Web3j;
 import org.web3j.protocol.core.DefaultBlockParameterName;
 import org.web3j.protocol.core.methods.request.Transaction;
 import org.web3j.protocol.core.methods.response.EthCoinbase;
-import org.web3j.protocol.core.methods.response.EthFilter;
+import org.web3j.protocol.core.methods.request.EthFilter;
 import org.web3j.protocol.core.methods.response.EthGetBalance;
 import org.web3j.protocol.core.methods.response.EthGetTransactionCount;
 import org.web3j.protocol.core.methods.response.TransactionReceipt;
@@ -56,6 +56,14 @@ public class ContractService {
         String file = WalletUtils.generateLightNewWalletFile(PASSWORD, null);
         credentials = WalletUtils.loadCredentials(PASSWORD, file);
         LOGGER.info("Credentials created: file={}, address={}", file, credentials.getAddress());
+        try {
+            fundOwnerAccount();
+        } catch (IOException | RuntimeException e) {
+            LOGGER.warn("Ethereum node is not reachable, skipping owner account funding: {}", e.getMessage());
+        }
+    }
+
+    private void fundOwnerAccount() throws IOException {
         EthCoinbase coinbase = web3j.ethCoinbase().send();
         EthGetTransactionCount transactionCount = web3j.ethGetTransactionCount(coinbase.getAddress(), DefaultBlockParameterName.LATEST).send();
         Transaction transaction = Transaction.createEtherTransaction(coinbase.getAddress(), transactionCount.getTransactionCount(), BigInteger.valueOf(20_000_000_000L), BigInteger.valueOf(21_000), credentials.getAddress(), BigInteger.valueOf(25_000_000_000_000_000L));

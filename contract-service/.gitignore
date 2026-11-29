@@ -23,3 +23,6 @@
 /nbdist/
 /.nb-gradle/
 /build/
+
+# web3j wallet files generated at runtime
+UTC--*.json

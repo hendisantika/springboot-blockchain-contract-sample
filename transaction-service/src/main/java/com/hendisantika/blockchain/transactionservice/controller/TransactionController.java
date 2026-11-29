@@ -11,7 +11,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.client.RestTemplate;
-import org.web3j.crypto.CipherException;
 import org.web3j.crypto.Credentials;
 import org.web3j.protocol.Web3j;
 import org.web3j.protocol.core.DefaultBlockParameterName;
@@ -26,9 +25,6 @@ import org.web3j.protocol.core.methods.response.TransactionReceipt;
 
 import java.io.IOException;
 import java.math.BigInteger;
-import java.security.InvalidAlgorithmParameterException;
-import java.security.NoSuchAlgorithmException;
-import java.security.NoSuchProviderException;
 
 /**
  * Created by IntelliJ IDEA.
@@ -58,7 +54,15 @@ public class TransactionController {
     Credentials credentials;
 
     @PostConstruct
-    public void init() throws IOException, CipherException, NoSuchAlgorithmException, NoSuchProviderException, InvalidAlgorithmParameterException {
+    public void init() {
+        try {
+            fundAccounts();
+        } catch (IOException | RuntimeException e) {
+            LOGGER.warn("Ethereum node is not reachable, skipping accounts funding: {}", e.getMessage());
+        }
+    }
+
+    private void fundAccounts() throws IOException {
         EthCoinbase coinbase = web3j.ethCoinbase().send();
         EthAccounts accounts = web3j.ethAccounts().send();
         for (int i = 1; i < accounts.getAccounts().size(); i++) {

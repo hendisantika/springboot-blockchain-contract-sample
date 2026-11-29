@@ -8,6 +8,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.web3j.protocol.Web3j;
+import org.web3j.protocol.core.methods.response.Transaction;
 
 @SpringBootApplication
 public class ContractServiceApplication {
@@ -25,13 +26,20 @@ public class ContractServiceApplication {
 
     @PostConstruct
     public void listen() {
-        web3j.transactionObservable().subscribe(tx -> {
-            if (tx.getTo() != null && tx.getTo().equals(service.getOwnerAccount())) {
-                LOGGER.info("New tx: id={}, block={}, from={}, to={}, value={}", tx.getHash(), tx.getBlockHash(), tx.getFrom(), tx.getTo(), tx.getValue().intValue());
-                service.processContracts(tx.getValue().longValue());
-            } else {
-                LOGGER.info("Not matched: id={}, to={}", tx.getHash(), tx.getTo());
-            }
-        });
+        try {
+            web3j.transactionObservable().subscribe(this::onTransaction,
+                    e -> LOGGER.warn("Transaction listener stopped, Ethereum node is not reachable: {}", e.getMessage()));
+        } catch (RuntimeException e) {
+            LOGGER.warn("Unable to start transaction listener: {}", e.getMessage());
+        }
+    }
+
+    private void onTransaction(Transaction tx) {
+        if (tx.getTo() != null && tx.getTo().equals(service.getOwnerAccount())) {
+            LOGGER.info("New tx: id={}, block={}, from={}, to={}, value={}", tx.getHash(), tx.getBlockHash(), tx.getFrom(), tx.getTo(), tx.getValue().intValue());
+            service.processContracts(tx.getValue().longValue());
+        } else {
+            LOGGER.info("Not matched: id={}, to={}", tx.getHash(), tx.getTo());
+        }
     }
 }
